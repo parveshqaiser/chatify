@@ -1,12 +1,26 @@
 
-let onlineUsers = new Map();
+
+let activeGroupMembers = new Map();  // though using here, but not using in front end
 
 export const initializeGroupChat = (io,socket)=>{
 
-    socket.on("group-chat", ({ groupId }) => {
+    socket.on("group:join", ({ groupId, userId,name}) => {
 
-        socket.join(`group_${groupId}`);
-        console.log(`User joined group: ${groupId}`);
+        activeGroupMembers.set(userId, socket.id);
+        let room = `group_${groupId}`;
+        socket.join(room);
+        console.log(`User ${userId} joined room ${room}`);
 
+        socket.to(room).emit("group:memberActive", { groupId, userId,name});
+        io.emit("activeMembers", [...activeGroupMembers.keys()]);
+
+    });
+
+    socket.on("group:leave", ({ groupId, userId}) => {
+        const room = `group_${groupId}`;
+        socket.leave(room);
+     
+        socket.to(room).emit("group:memberInactive", { groupId, userId});
+        io.emit("activeMembers", [...activeGroupMembers.keys()]);
     });
 }
