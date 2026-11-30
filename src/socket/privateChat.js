@@ -26,9 +26,8 @@ export const initializePrivateChat = (io, socket)=>{
             try {
 
                 let {current, target, text, type , file, messageId, isEdit} = data;
-                // console.log("data in socket ************ ", data);
+        
                 let room = [current,target].sort().join("_"); 
-                // console.log(room, "rommmm");
 
                 let result;
 
