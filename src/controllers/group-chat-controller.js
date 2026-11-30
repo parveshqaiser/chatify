@@ -59,7 +59,7 @@ const sendMessageGroup = async(req, res)=>{
 
         // console.log("create ", create);
 
-        res.status(201).json({
+        res.status(200).json({
             message : "Message sent in group",
             success : true,
         });
