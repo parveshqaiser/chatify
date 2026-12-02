@@ -3,6 +3,7 @@
 let activeGroupMembers = new Map();  // though using here, but not using in front end
 import GroupMessageModel from "../models/group.message.model.js";
 import GroupModel from "../models/group.model.js";
+import { AppError } from "../utils/error-handler.js";
 
 export const initializeGroupChat = (io,socket)=>{
 
@@ -34,29 +35,20 @@ export const initializeGroupChat = (io,socket)=>{
 
             let room = `group_${groupId}`;
 
-            if (!text || text.trim().length === 0) {
-                return res.status(400).json({
-                    message: "Message cannot be empty",
-                    success: false,
-                });
-            }
+            // if (!text || text.trim().length === 0) {
+            //     throw new AppError("Message cannot be empty", 400);
+            // }
             
             let group = await GroupModel.findById(groupId);
     
             if(!group){
-                return res.status(404).json({
-                    message : "Request Grooup Does not exist",
-                    success : false
-                });
+                throw new AppError("Request Group does not exist", 404);
             }
             
             let isGroupMember = group.members.find(user => user.userId.toString() == senderId.toString());
     
             if(!isGroupMember){
-                    return res.status(404).json({
-                    message: "User Not a member in this Group",
-                    success: false,
-                });
+                throw new AppError("User is not a member of this group", 403);
             }
             
             let messageData = {
@@ -78,21 +70,25 @@ export const initializeGroupChat = (io,socket)=>{
             group.lastMessageAt = Date.now();
     
             await group.save();
-    
-            // res.status(201).json({
-            //     message : "Message sent in group",
-            //     success : true,
-            // });
           
             io.to(room).emit("receiveGroupMessage");
             if (typeof callback === "function") {
-                callback({ success: true, message: "Message sent in group"});
-            }
+                callback({
+                    success: true,
+                    statusCode: 201,
+                    message: "Message sent in group",
+            });
+        }
 
         } catch (error) {
-            console.error("Socket error:", error);
+           console.error("Socket error:", error);
+
             if (typeof callback === "function") {
-                callback({ success: false, error: error.message });
+                callback({
+                    success: false,
+                    statusCode: error.statusCode || 500,
+                    message: error.message || "Internal server error"
+                });
             }
         }
     });
