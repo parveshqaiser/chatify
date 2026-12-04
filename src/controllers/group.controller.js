@@ -152,13 +152,10 @@ const addMembers = async(req, res)=>{
             _id: { $in: uniqueIds },
         }).select("_id");
 
-        // console.log("existingUsers ", existingUsers)
 
         let existingUserIds = new Set(
             existingUsers.map((user) => user._id.toString())
         );
-
-        // console.log("existingUserIds ", existingUserIds)
 
         // Identify IDs that don't exist
         let notFoundIds = uniqueIds.filter(
@@ -432,7 +429,7 @@ const exitGroup = async (req, res) => {
         const loggedInUser = req.user.id;
         const { groupId } = req.params;
 
-        // 1. Validate group ID
+        //  Validate group ID
         if (!mongoose.Types.ObjectId.isValid(groupId)) {
             return res.status(400).json({
                 success: false,
@@ -444,7 +441,7 @@ const exitGroup = async (req, res) => {
 
         await session.withTransaction(async () => {
 
-            // 2. Find group
+            // Find group
             const group = await GroupModel.findById(groupId).session(session);
 
             if (!group) {
@@ -459,7 +456,7 @@ const exitGroup = async (req, res) => {
                 throw error;
             }
 
-            // 3. Find logged-in user's membership
+            // Find logged-in user's membership
             const memberIndex = group.members.findIndex(
                 (member) => member.userId.toString() === loggedInUser.toString()
             );
@@ -473,26 +470,25 @@ const exitGroup = async (req, res) => {
             const leavingMember = group.members[memberIndex];
             const wasAdmin = leavingMember.role === "admin";
 
-            // 4. Remove the leaving member
+            // Remove the leaving member
             group.members.splice(memberIndex, 1);
 
             let newAdmin = null;
             let groupDeactivated = false;
 
-            // 5. Handle the case where no members remain
+            // Handle the case where no members remain
             if (group.members.length === 0) {
                 group.isActive = false;
                 groupDeactivated = true;
             } else {
-
-                // 6. Check whether any admin remains
-                const hasAdmin = group.members.some(
+                //  Check whether any admin remains
+                let hasAdmin = group.members.some(
                     (member) => member.role === "admin"
                 );
 
-                // 7. Promote the oldest remaining member if necessary
+                // Promote the oldest remaining member if necessary
                 if (!hasAdmin) {
-                    const oldestMember = [...group.members].sort(
+                    let oldestMember = [...group.members].sort(
                         (a, b) =>
                             new Date(a.joinedAt).getTime() -
                             new Date(b.joinedAt).getTime()
@@ -503,7 +499,7 @@ const exitGroup = async (req, res) => {
                 }
             }
 
-            // 8. Save changes
+            // Save changes
             await group.save({ session });
 
             responseData = {
