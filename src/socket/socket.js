@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 
 import { initializeGroupChat } from "./groupChat.js";
 import { initializePrivateChat } from "./privateChat.js";
+import socketAuthentication from "../middlewares/socket.auth.middleware.js";
 
 let onlineUsers = new Map();
 
@@ -13,6 +14,8 @@ const initializeSocketConnection = (httpServer)=>{
             methods: ["GET", "POST"],
         }
     });
+
+    io.use(socketAuthentication);
     
     io.on("connection",(socket)=>{
 

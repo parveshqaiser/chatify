@@ -157,7 +157,7 @@ const editGroupMessage = async(req, res)=>{
         }
 
         if(groupMesage.senderId.toString() !== loggedInUser.toString()){
-            return res.status(400).json({
+            return res.status(403).json({
                 message : "You are not allowed to edit others message",
                 success : false
             });
@@ -180,6 +180,7 @@ const editGroupMessage = async(req, res)=>{
     }
 }
 
+// when deleting media, clear from cloud storage as well
 const deleteGroupMessage = async(req, res)=>{
     try {
         let {groupId,messageId} = req.params;
