@@ -3,6 +3,7 @@
 import mongoose from "mongoose";
 import GroupMessageModel from "../models/group.message.model.js";
 import GroupModel from "../models/group.model.js";
+import { deleteMediaFromCloud } from "../services/aws.service.js";
 
 const sendMessageGroup = async(req, res)=>{
     try {
@@ -180,36 +181,41 @@ const editGroupMessage = async(req, res)=>{
     }
 }
 
-// when deleting media, clear from cloud storage as well
 const deleteGroupMessage = async(req, res)=>{
     try {
         let {groupId,messageId} = req.params;
         let loggedInUser = req.user.id;
 
-        let group = await GroupModel.findById(groupId);
-
-        if(!group){
-            return res.status(404).json({
-                message : "Request Grooup Does not exist",
-                success : false
-            });
-        }
-
-        let groupMesage = await GroupMessageModel.findOneAndDelete({
-            _id: messageId,
+        let groupMessage = await GroupMessageModel.findOne({
+            _id : messageId,
+            groupId,
             senderId : loggedInUser
         });
 
-        if(!groupMesage){
-            return res.status(404).json({                
+        if (!groupMessage){
+            return res.status(404).json({
                 message: "Message not found or you are not allowed to delete this message",
                 success: false,
             });
         }
 
-        res.status(200).json({
+        if (groupMessage.type === "media" || groupMessage.type === "document"){
+            let objectKey = groupMessage.file.key;
+            
+            if(objectKey){
+                await deleteMediaFromCloud(objectKey)
+            }
+        }
+
+        await GroupMessageModel.deleteOne({
+            _id: messageId,
+            groupId,
+            senderId: loggedInUser,
+        });
+
+        return res.status(200).json({
             message: "Message deleted successfully",
-            success: true,            
+            success: true,
         });
 
     } catch (error) {
@@ -219,6 +225,7 @@ const deleteGroupMessage = async(req, res)=>{
         });
     }
 }
+
 
 export {
     sendMessageGroup,
