@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand , DeleteObjectCommand} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const r2 = new S3Client({
@@ -28,3 +28,13 @@ export const generateUploadUrl = async (fileName, contentType) => {
     
     return {uploadUrl,key, publicUrl};
 };
+
+export const deleteMediaFromCloud = async(objectKey)=>{
+
+    let command = new DeleteObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: objectKey
+    });
+
+    await r2.send(command);
+}
