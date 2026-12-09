@@ -10,6 +10,7 @@ import path from "node:path";
 import LoginAttemptModel from "../models/login.model.js";
 import { allowedDomains, generateDate, socialPlatforms } from "../utils/constants.js";
 import cloudinary from "../services/cloudinary.service.js";
+import GroupModel from "../models/group.model.js";
 
 const userRegistration = async(req, res)=>{
 
@@ -741,6 +742,33 @@ const removeSocialHandles = async(req, res)=>{
     }
 }
 
+// for profile 
+const fetchUserGroups = async(req, res)=>{
+    try {
+        let loggedInUser = req.user.id; // logged in user
+
+        let groups = await GroupModel.find({
+            $or : [
+                {createdBy : loggedInUser}, 
+                {"members.userId" : loggedInUser}
+            ]
+        })
+
+        res.status(200).json({
+            message : "User Groups Details Fetched",
+            success : true,
+            data : groups
+        });
+
+    } catch (error) {
+        return res.status(500).json({ 
+            message: "Some Issue in fetching group details", 
+            error: error.message, 
+            success: false 
+        });
+    }
+}
+
 export {
     userRegistration, 
     verifyEmailToken, 
@@ -754,5 +782,6 @@ export {
     generateAccessToken,
     changeAvatar,
     addSocialHandles,
-    removeSocialHandles
+    removeSocialHandles,
+    fetchUserGroups
 };

@@ -2,7 +2,7 @@ import express from "express";
 import { 
     addSocialHandles,
     changeAvatar, currentUser, emergencyLogout, 
-    fetchAllUsers, generateAccessToken, removeSocialHandles, updatePassword, updateProfile, 
+    fetchAllUsers, fetchUserGroups, generateAccessToken, removeSocialHandles, updatePassword, updateProfile, 
     userLogin, userLogout, userRegistration, verifyEmailToken 
 } from "../controllers/auth.controller.js";
 import userAuthentication from "../middlewares/auth.middleware.js";
@@ -24,6 +24,7 @@ router.get("/allusers", userAuthentication, fetchAllUsers);
 router.patch("/update-profile", userAuthentication, updateProfile);
 router.post("/add-social-link", userAuthentication, addSocialHandles);
 router.patch("/remove-social-link/:platform", userAuthentication, removeSocialHandles);
+router.get("/user-profile", userAuthentication, fetchUserGroups);
 
 router.post("/change-password", userAuthentication,updatePassword);
 router.get("/refresh-token", generateAccessToken);
