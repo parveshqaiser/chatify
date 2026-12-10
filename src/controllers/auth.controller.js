@@ -11,6 +11,8 @@ import LoginAttemptModel from "../models/login.model.js";
 import { allowedDomains, generateDate, socialPlatforms } from "../utils/constants.js";
 import cloudinary from "../services/cloudinary.service.js";
 import GroupModel from "../models/group.model.js";
+import MessageModel from "../models/message.model.js";
+import GroupMessageModel from "../models/group.message.model.js";
 
 const userRegistration = async(req, res)=>{
 
@@ -752,7 +754,7 @@ const fetchUserGroups = async(req, res)=>{
                 {createdBy : loggedInUser}, 
                 {"members.userId" : loggedInUser}
             ]
-        })
+        }).select("groupName createdBy isActive createdAt").lean();
 
         res.status(200).json({
             message : "User Groups Details Fetched",
@@ -769,6 +771,66 @@ const fetchUserGroups = async(req, res)=>{
     }
 }
 
+const getUserFilesStorage = async (req, res) => {
+    try {
+        let loggedInUser = req.user.id;
+        let filter = { senderId: loggedInUser, type: { $in: ["media", "document"]}};
+
+        let [dmFiles, groupFiles] = await Promise.all([
+            MessageModel.find(filter).select("file.mimeType file.size").lean(),
+            GroupMessageModel.find(filter).select("file.mimeType file.size").lean()
+        ]);
+
+        let mergeedFiles = [...dmFiles ,...groupFiles];
+
+        let imageSize = 0;
+        let videoSize = 0;
+        let audioSize = 0;
+        let documentSize = 0;
+        let imageCount = 0, videoCount = 0, documentCount = 0;
+
+        for (let item of mergeedFiles) 
+        {
+            let mime = item.file?.mimeType || item.mimeType || "";
+            let size = item.file?.size || item.size || 0;
+
+            if (mime.startsWith("image/")) {
+                imageSize += size;
+                imageCount++;
+            } else if (mime.startsWith("video/")) {
+                videoSize += size;
+                videoCount++;
+            } else if (mime.startsWith("audio/")) {
+                audioSize += size;
+            } else {
+                documentSize += size;
+                documentCount++;
+            }
+        }
+
+        let totalSize = imageSize + videoSize + audioSize + documentSize;
+
+        res.status(200).json({
+            success: true,
+            message: "User storage details fetched",
+            data: {
+                totalBytes : totalSize,
+                images: { bytes: imageSize, count: imageCount },
+                videos: { bytes: videoSize, count: videoCount },
+                audio:  { bytes: audioSize },
+                documents: { bytes : documentSize, count: documentCount },
+            },
+        });
+
+    }  catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch user storage details",
+            error: error.message,
+        });
+    }
+};
+
 export {
     userRegistration, 
     verifyEmailToken, 
@@ -783,5 +845,6 @@ export {
     changeAvatar,
     addSocialHandles,
     removeSocialHandles,
-    fetchUserGroups
+    fetchUserGroups,
+    getUserFilesStorage
 };
