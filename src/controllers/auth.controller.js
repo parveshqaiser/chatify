@@ -13,6 +13,7 @@ import cloudinary from "../services/cloudinary.service.js";
 import GroupModel from "../models/group.model.js";
 import MessageModel from "../models/message.model.js";
 import GroupMessageModel from "../models/group.message.model.js";
+import ConversationModel from "../models/conversation.model.js";
 
 const userRegistration = async(req, res)=>{
 
@@ -831,6 +832,44 @@ const getUserFilesStorage = async (req, res) => {
     }
 };
 
+const getMessageStatistics = async (req, res) => {
+    try {
+        let loggedInUser = req.user.id;
+
+        let [people, individualMess, grpMessage] = await Promise.all([
+            ConversationModel.countDocuments({
+                participants: loggedInUser
+            }),
+
+            MessageModel.countDocuments({
+                senderId: loggedInUser
+            }),
+
+            GroupMessageModel.countDocuments({
+                senderId: loggedInUser
+            })
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            message: "User Message Statistics fetched",
+            data: {
+                people,
+                individualMess,
+                grpMessage
+            }
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch user message statistics",
+            error: error.message
+        });
+    }
+};
+
+
 export {
     userRegistration, 
     verifyEmailToken, 
@@ -846,5 +885,6 @@ export {
     addSocialHandles,
     removeSocialHandles,
     fetchUserGroups,
-    getUserFilesStorage
+    getUserFilesStorage,
+    getMessageStatistics
 };
