@@ -869,6 +869,115 @@ const getMessageStatistics = async (req, res) => {
     }
 };
 
+// below is the combination of above two controller
+
+const getUserProfileStatistics = async (req, res) => {
+    try {
+        let loggedInUser = req.user.id;
+
+        let fileFilter = {
+            senderId: loggedInUser,
+            type: { $in: ["media", "document"] }
+        };
+
+        let [people, individualMess, grpMessage, dmFiles, groupFiles] =
+            await Promise.all([
+
+                ConversationModel.countDocuments({
+                    participants: loggedInUser
+                }),
+
+                MessageModel.countDocuments({
+                    senderId: loggedInUser
+                }),
+
+                GroupMessageModel.countDocuments({
+                    senderId: loggedInUser
+                }),
+
+                MessageModel.find(fileFilter)
+                    .select("file.mimeType file.size")
+                    .lean(),
+
+                GroupMessageModel.find(fileFilter)
+                    .select("file.mimeType file.size")
+                    .lean()
+            ]);
+
+        let mergedFiles = [...dmFiles, ...groupFiles];
+
+        let imageSize = 0;
+        let videoSize = 0;
+        let audioSize = 0;
+        let documentSize = 0;
+
+        let imageCount = 0;
+        let videoCount = 0;
+        let audioCount = 0;
+        let documentCount = 0;
+
+        for (let item of mergedFiles) {
+            let mime = item.file?.mimeType || "";
+            let size = item.file?.size || 0;
+
+            if (mime.startsWith("image/")) {
+                imageSize += size;
+                imageCount++;
+            } else if (mime.startsWith("video/")) {
+                videoSize += size;
+                videoCount++;
+            } else if (mime.startsWith("audio/")) {
+                audioSize += size;
+                audioCount++;
+            } else {
+                documentSize += size;
+                documentCount++;
+            }
+        }
+
+        let totalSize = imageSize + videoSize + audioSize + documentSize;
+
+        return res.status(200).json({
+            success: true,
+            message: "User profile statistics fetched successfully",
+            data: {
+                messages: {
+                    individual: individualMess,
+                    group: grpMessage,
+                    uniquePeople: people
+                },
+
+                storage: {
+                    totalBytes: totalSize,
+                    images: {
+                        bytes: imageSize,
+                        count: imageCount
+                    },
+                    videos: {
+                        bytes: videoSize,
+                        count: videoCount
+                    },
+                    audio: {
+                        bytes: audioSize,
+                        count: audioCount
+                    },
+                    documents: {
+                        bytes: documentSize,
+                        count: documentCount
+                    }
+                }
+            }
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch user profile statistics",
+            error: error.message
+        });
+    }
+};
+
 
 export {
     userRegistration, 
@@ -886,5 +995,6 @@ export {
     removeSocialHandles,
     fetchUserGroups,
     getUserFilesStorage,
-    getMessageStatistics
+    getMessageStatistics,
+    getUserProfileStatistics
 };
