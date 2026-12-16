@@ -43,7 +43,7 @@ let GroupSchema = new mongoose.Schema({
         },
         joinedAt: {
             type: Date,
-            default: Date.now()
+            default: Date.now
         }
     }],
     // last message in the group , the id here is message id of that group
@@ -56,6 +56,32 @@ let GroupSchema = new mongoose.Schema({
         type: Date,
         default: null,
     },
+    pastMembers : [{
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "users",
+            required: true,
+        },
+        roleAtExit: {
+            type: String,
+            enum: ["admin", "member"],
+            default: "member",
+        },
+        exitType: {
+            type: String,
+            enum: ["left", "removed", "banned"],
+            required: true,
+        },
+        // removedBy: {
+        //     type: mongoose.Schema.Types.ObjectId,
+        //     ref: "users",
+        //     default: null,
+        // },
+        leftAt: {
+            type: Date,
+            default: Date.now,
+        },
+    }],
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "users",

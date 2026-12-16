@@ -215,7 +215,6 @@ const removeMembers = async(req, res)=>{
     try {
         let group = req.group;
         let {userId}  = req.body;
-        // console.log("body ", req.body);
 
         if (!mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(400).json({
@@ -233,10 +232,10 @@ const removeMembers = async(req, res)=>{
             });
         }
 
-        let isMember = group.members.some(
-            member => member.userId.toString() === userId
-        );
+        // let isMember = group.members.some(member => member.userId.toString() === userId);
 
+        let isMember = group.members.find(member => member.userId.toString() === userId);
+      
         if (!isMember) {
             return res.status(404).json({
                 message: "User Not a member in this Group",
@@ -255,6 +254,12 @@ const removeMembers = async(req, res)=>{
             userId: new mongoose.Types.ObjectId(userId)
         });
 
+        group.pastMembers.push({
+            userId : userId,
+            roleAtExit : isMember.role,
+            exitType : "removed",
+            leftAt : Date.now()
+        })
         await group.save();
 
         res.status(200).json({
@@ -423,11 +428,11 @@ const editGroup = async (req, res) => {
 // }
 
 const exitGroup = async (req, res) => {
-    const session = await mongoose.startSession();
+    let session = await mongoose.startSession();
 
     try {
-        const loggedInUser = req.user.id;
-        const { groupId } = req.params;
+        let loggedInUser = req.user.id;
+        let { groupId } = req.params;
 
         //  Validate group ID
         if (!mongoose.Types.ObjectId.isValid(groupId)) {
@@ -472,6 +477,13 @@ const exitGroup = async (req, res) => {
 
             // Remove the leaving member
             group.members.splice(memberIndex, 1);
+
+            group.pastMembers.push({
+                userId : loggedInUser,
+                roleAtExit :  leavingMember.role,
+                exitType : "left",
+                leftAt : Date.now()
+            });
 
             let newAdmin = null;
             let groupDeactivated = false;
