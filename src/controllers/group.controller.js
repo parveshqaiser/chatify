@@ -276,14 +276,24 @@ const removeMembers = async(req, res)=>{
     }
 }
 
-// delete group
+
 const deleteGroup = async(req, res)=>{
+
+    let groupId = req.group._id;  // this is middleware for checking admin 
+    let session = await mongoose.startSession();
     try {
-        let groupId = req.group._id;
+        let publicId = req.group?.groupAvatar?.publicId;
 
-        await GroupModel.findOneAndDelete(groupId);
+        await session.withTransaction(async () => {
+            await GroupMessageModel.deleteMany({ groupId }, { session });
+            await GroupModel.findByIdAndDelete(groupId, { session });
+        });
 
-        // once conversation for that group starts, i need to delete all the conversation of that collection 
+
+        if (publicId) {
+            cloudinary.uploader.destroy(publicId).catch((err) => console.error("avatar cleanup failed", groupId, err));
+        }
+
         res.status(200).json({
             message : "Group Deleted",
             success : true
@@ -295,6 +305,8 @@ const deleteGroup = async(req, res)=>{
             error: error.message, 
             success: false 
         });
+    } finally {
+        await session.endSession();
     }
 }
 
@@ -374,58 +386,6 @@ const editGroup = async (req, res) => {
     }
 };
 
-// const exitGroup = async( req, res)=>{
-//     try {
-        
-//         let loggedInUser = req.user.id; // logged in user
-//         let {groupId} = req.params;
-
-//         if (!mongoose.Types.ObjectId.isValid(groupId)) {
-//             return res.status(400).json({
-//                 success: false,
-//                 message: "Invalid Group ID"
-//             });
-//         }
-
-//         let group = await GroupModel.findOne({_id:groupId});
-
-//         if(!group){
-//             return res.status(404).json({
-//                 message : "Group Not Found",
-//                 success : false
-//             })
-//         }
-
-//         let isMember = group.members.some(
-//             member => member.userId.toString() === loggedInUser
-//         );
-
-//         if (!isMember) {
-//             return res.status(404).json({
-//                 message: "User is Not a member in this Group",
-//                 success: false,
-//             });
-//         }
-
-//         group.members.pull({
-//             userId: new mongoose.Types.ObjectId(loggedInUser)
-//         });
-
-//         await group.save();
-
-//         res.status(200).json({
-//             success: true,
-//             message: "You have Exited the Group",
-//         });
-
-//     } catch (error) {
-//         return res.status(500).json({
-//             message: "Some Issue in Exiting Group",
-//             error: error.message,
-//             success: false,
-//         });
-//     }
-// }
 
 const exitGroup = async (req, res) => {
     let session = await mongoose.startSession();
@@ -664,7 +624,6 @@ const clearUserConversation = async(req, res)=>{
         });
     }
 }
-
 
 export {
     createGroup,
