@@ -91,6 +91,14 @@ let UserSchema = new mongoose.Schema({
     forgotPasswordExpiry : {
         type : Date
     },   
+    isDeleted : {
+        type : Boolean,
+        default : false
+    },
+    deletedAt : {
+        type : Date,
+        default : null
+    }
 },{timestamps:true});
 
 /*
