@@ -240,7 +240,7 @@ const userLogin = async(req, res)=>{
         };
 
         // for mins : 15m , for hour :1h , for days : 1d
-        let accessToken = jwt.sign(payload,process.env.JWT_SECRET_KEY, {expiresIn:"1h"}); 
+        let accessToken = jwt.sign(payload,process.env.JWT_SECRET_KEY, {expiresIn:"7h"}); 
         let refreshToken = jwt.sign(payload,process.env.JWT_REFRESH_SECRET_KEY, {expiresIn:"1d"});
 
         user.refreshToken = refreshToken;
@@ -745,6 +745,66 @@ const removeSocialHandles = async(req, res)=>{
     }
 }
 
+const deleteUserAccount = async(req, res)=>{
+    try {
+        let id = req.user.id;  // only email & _id: id is attached
+
+        let oldUser = await UserModel.findByIdAndUpdate(
+            id,
+            {
+                $set : {
+                    name : "Deleted User",
+                    email : null,
+                    username : null,
+                    password : null,
+                    lastPasswordUpdated : null,
+                    bio : null,
+                    avatar: { url: null, publicId: null, createdAt: null },
+                    lastLogin : null,
+                    previousLogin : null,
+                    isEmailVerified : false,
+                    socials : [],
+                    refreshToken : null,
+                    isDeleted : true,
+                    deletedAt : Date.now()
+                }
+            }, { returnDocument: "before"}
+        );
+
+        if (!oldUser) {
+            return res.status(404).json({ message: "User not found", success: false });
+        }
+
+        let  publicId = oldUser?.avatar?.publicId;
+
+        if(publicId){
+            cloudinary.uploader.destroy(publicId)
+            .catch((err) => console.error("avatar cleanup failed", err))
+        }
+
+        let options = {
+            sameSite: "strict",
+            secure: false,
+            httpOnly: true,
+        };
+
+        res.status(200)
+            // .clearCookie("token", options)
+            // .clearCookie("refreshToken", options)
+            .json({
+                message: "Account Deleted ",
+                success: true
+            });
+
+    } catch (error) {
+        return res.status(500).json({ 
+            message: "Failed to Delete User Account", 
+            error: error.message, 
+            success: false 
+        });
+    }
+}
+
 // for profile 
 const fetchUserGroups = async(req, res)=>{
     try {
@@ -993,6 +1053,7 @@ export {
     changeAvatar,
     addSocialHandles,
     removeSocialHandles,
+    deleteUserAccount,
     fetchUserGroups,
     getUserFilesStorage,
     getMessageStatistics,

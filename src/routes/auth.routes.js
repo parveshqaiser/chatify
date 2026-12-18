@@ -1,7 +1,7 @@
 import express from "express";
 import { 
     addSocialHandles,
-    changeAvatar, currentUser, emergencyLogout, 
+    changeAvatar, currentUser, deleteUserAccount, emergencyLogout, 
     fetchAllUsers, fetchUserGroups, generateAccessToken, getMessageStatistics, getUserFilesStorage, getUserProfileStatistics, removeSocialHandles, updatePassword, updateProfile, 
     userLogin, userLogout, userRegistration, verifyEmailToken 
 } from "../controllers/auth.controller.js";
@@ -24,8 +24,10 @@ router.get("/allusers", userAuthentication, fetchAllUsers);
 router.patch("/update-profile", userAuthentication, updateProfile);
 router.post("/add-social-link", userAuthentication, addSocialHandles);
 router.patch("/remove-social-link/:platform", userAuthentication, removeSocialHandles);
-router.get("/user-groups", userAuthentication, fetchUserGroups);  // user profile statistics
-router.get("/user-profile-statistics", userAuthentication,getUserProfileStatistics);
+router.get("/user-groups", userAuthentication, fetchUserGroups);  // user profile stats
+router.get("/user-profile-statistics", userAuthentication,getUserProfileStatistics); // user profile stats
+
+router.delete("/del-account", userAuthentication, deleteUserAccount);
 
 
 router.post("/change-password", userAuthentication,updatePassword);
