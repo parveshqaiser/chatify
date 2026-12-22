@@ -124,16 +124,16 @@ const fetchAllGroupDetails = async(req, res)=>{
 const addMembers = async(req, res)=>{
     try {
         let group = req.group ;
-        let members = req.body;
+        let incomingMembers = req.body;
 
-        if (!Array.isArray(members) || members.length === 0) {
+        if (!Array.isArray(incomingMembers) || incomingMembers.length === 0) {
             return res.status(400).json({
                 success: false,
                 message: "Please provide an array of member IDs.",
             });
         }
 
-        let invalidIds = members.filter((id) => !mongoose.isObjectIdOrHexString(id));
+        let invalidIds = incomingMembers.filter((id) => !mongoose.isObjectIdOrHexString(id));
 
         if (invalidIds.length > 0) {
             return res.status(400).json({
@@ -145,7 +145,7 @@ const addMembers = async(req, res)=>{
 
         // remove duplicate IDs
         let uniqueIds = [...new Set(
-            members.map((id) => id.toString())
+            incomingMembers.map((id) => id.toString())
         )];
 
         let existingUsers = await UserModel.find({
@@ -153,6 +153,7 @@ const addMembers = async(req, res)=>{
         }).select("_id");
 
 
+    //   stores the id's only or incoming id's in SET DS form
         let existingUserIds = new Set(
             existingUsers.map((user) => user._id.toString())
         );
@@ -185,6 +186,15 @@ const addMembers = async(req, res)=>{
                 success: false,               
                 alreadyMembers,
             });
+        }
+
+        // console.log("************ ", group.pastMembers);
+        let pastHistoryExist = group.pastMembers.filter(item => existingUserIds.has(item.userId.toString()));
+
+        // console.log("pastHistoryExist ", pastHistoryExist);
+
+        if(pastHistoryExist){
+            group.pastMembers = group.pastMembers.filter(val => !existingUserIds.has(val.userId.toString()))
         }
 
         group.members.push(
@@ -275,7 +285,6 @@ const removeMembers = async(req, res)=>{
         });
     }
 }
-
 
 const deleteGroup = async(req, res)=>{
 
